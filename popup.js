@@ -80,10 +80,11 @@ function render() {
 $("search").addEventListener("input", render);
 
 $("clear").addEventListener("click", async () => {
-  if (!entries.length || !confirm("Tüm izleme geçmişi silinsin mi?")) return;
   // Popup'ta gösterilemeyen (geçersiz) kayıtlar dahil tüm VOD kayıtlarını sil
   const all = await chrome.storage.local.get(null);
-  await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith(KEY_PREFIX)));
+  const keys = Object.keys(all).filter((k) => k.startsWith(KEY_PREFIX));
+  if (!keys.length || !confirm("Tüm izleme geçmişi silinsin mi?")) return;
+  await chrome.storage.local.remove(keys);
   load();
 });
 

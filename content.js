@@ -20,7 +20,10 @@
   let lastHref = "";
   let lastUserInput = 0;
   // Önceki VOD'un oynatıcısı: kaynağı değişmeden yeni VOD'a bağlanmasın.
-  let staleVideo = null; // { el, src }
+  let staleVideo = null; // { el, src, dur }
+  // Son ayrılan VOD'un oynatıcısı (serbest bırakıldıktan sonra da tutulur):
+  // aynı öğe aynı kaynak ve süreyle hâlâ eski VOD'u taşıyor olabilir.
+  let retiredVideo = null; // { el, src, dur }
   const STALE_MAX_MS = 4000; // oynatıcı aynı öğe+kaynağı yeniden kullansa bile en geç bu kadar sonra bağlan
 
   // ---------- yardımcılar ----------
@@ -170,6 +173,8 @@
       userMuted: false,    // kullanıcı sesi kendisi kapattıysa dokunma
       pendingUnmute: false,// tarayıcı izin vermediyse ilk etkileşimde açılacak
       attachedAt: 0,
+      awaitFreshMeta: false, // eski VOD'un oynatıcısına bağlandıysa yeni metadata beklenir
+      toastShown: false,
     };
     const s = session;
     getEntry(info.vodId).then((entry) => {
@@ -186,7 +191,7 @@
     // Adres değişmiş olabilir; videoyu okumadan, son doğrulanmış konumu kaydet.
     saveNow(true);
     removeToast();
-    if (s.video) markStale(s.video, s.videoSrc);
+    if (s.video) markStale(s.video, s.videoSrc, s.video.duration);
     detachVideo();
     session = null;
   }
@@ -194,9 +199,10 @@
   // Önceki VOD'un oynatıcısını, yeni içerik yüklediğine dair bir işaret gelene
   // ya da kısa bir süre geçene kadar atla. (Oynatıcı aynı <video> ve aynı kaynak
   // nesnesiyle yeni VOD'u yüklerse eklentinin hiç bağlanmaması önlenir.)
-  function markStale(el, src) {
-    const stale = { el, src };
+  function markStale(el, src, dur) {
+    const stale = { el, src, dur };
     staleVideo = stale;
+    retiredVideo = stale;
     const release = () => {
       if (staleVideo === stale) staleVideo = null;
       for (const ev of ["emptied", "loadstart", "durationchange"]) el.removeEventListener(ev, release);
@@ -220,6 +226,10 @@
     s.videoSrc = srcKey(video);
     s.attachedAt = Date.now();
     if (staleVideo?.el === video) staleVideo = null;
+    // Önceki VOD'un hâlâ aynı kaynağı taşıyan oynatıcısına bağlandıysak (ör. yavaş
+    // bağlantıda 4 sn'lik süre doldu), yeni VOD'un metadata'sı gelene kadar karar verme.
+    s.awaitFreshMeta = !!retiredVideo && retiredVideo.el === video && srcKey(video) === retiredVideo.src;
+    const freshMeta = () => { s.awaitFreshMeta = false; tryRestore(); };
     const on = (ev, fn) => { video.addEventListener(ev, fn); s.listeners.push([ev, fn]); };
 
     on("timeupdate", () => {
@@ -237,7 +247,8 @@
     });
     on("seeked", () => { if (track(s)) saveNow(); });
     on("ended", () => { if (isCurrent(s) && s.ready) saveNow(true, true); });
-    on("loadedmetadata", () => tryRestore());
+    on("loadedmetadata", freshMeta);
+    on("durationchange", () => { if (s.awaitFreshMeta) freshMeta(); });
     on("volumechange", () => {
       // Oynatıcı bağlandıktan sonraki bir kullanıcı girdisinin hemen ardından gelen kısma,
       // kullanıcının isteğidir; dokunma. (VOD bağlantısına tıklamak gibi önceki girdiler sayılmaz.)
@@ -363,6 +374,9 @@
     const v = s.video;
     const dur = v.duration;
     if (!(v.readyState >= 1) || !isFinite(dur) || dur <= 0) return; // metadata bekleniyor
+    // Eski VOD'un oynatıcısı: süre hâlâ eski VOD'unkiyse yeni içerik yüklenmemiştir.
+    if (s.awaitFreshMeta && retiredVideo && Math.abs(dur - retiredVideo.dur) < 1) return;
+    s.awaitFreshMeta = false;
 
     const e = s.entry;
     const urlT = new URL(location.href).searchParams.get("t");
@@ -381,6 +395,8 @@
     s.reachedAt = 0;
     v.currentTime = s.restoreTarget;
 
+    if (s.toastShown) return; // aynı VOD'da yeniden bağlanmada bildirimi tekrar gösterme
+    s.toastShown = true;
     showToast(`⏯ Kaldığın yerden devam: ${fmt(s.restoreTarget)}`, "Baştan başla", () => {
       if (!isCurrent(s) || !s.video) return;
       finishRestore(s);
@@ -427,7 +443,14 @@
 
     // Oynatıcı kaldırıldıysa ya da kaynağı değiştiyse yeniden bağlan
     if (s.video && (!s.video.isConnected || srcKey(s.video) !== s.videoSrc)) {
+      // Doğrulanmış son konumu kaydet, sonra yeni kaynak için her şeyi baştan yap:
+      // yanlış kaynağa bağlanılmışsa bile yeni kaynakta sarma ve kayıt yeniden kurulur.
+      saveNow(true);
       detachVideo();
+      s.ready = false;
+      s.restoring = false;
+      s.reachedAt = 0;
+      s.lastGood = null;
     }
     if (!s.video) {
       const v = findMainVideo();
