@@ -1,0 +1,100 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+
+const ago = (ts) => {
+  const d = (Date.now() - ts) / 1000;
+  if (d < 60) return "az önce";
+  if (d < 3600) return `${Math.floor(d / 60)} dk önce`;
+  if (d < 86400) return `${Math.floor(d / 3600)} sa önce`;
+  if (d < 86400 * 30) return `${Math.floor(d / 86400)} gün önce`;
+  return new Date(ts).toLocaleDateString("tr-TR");
+};
+
+let entries = [];
+
+async function load() {
+  entries = await loadEntries();
+  render();
+}
+
+function render() {
+  const q = $("search").value.trim().toLocaleLowerCase("tr-TR");
+  const list = $("list");
+  list.textContent = "";
+  const shown = entries.filter((e) =>
+    !q || `${e.channel} ${e.title}`.toLocaleLowerCase("tr-TR").includes(q));
+
+  for (const e of shown) {
+    const li = document.createElement("li");
+    if (e.finished) li.className = "done";
+
+    const info = document.createElement("div");
+    info.className = "info";
+    info.title = e.url;
+    info.addEventListener("click", () => chrome.tabs.create({ url: e.url }));
+
+    const title = document.createElement("div");
+    title.className = "title";
+    title.textContent = e.title || e.vodId;
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const left = document.createElement("span");
+    left.textContent = `${e.channel} · ${ago(e.updatedAt)}`;
+    const right = document.createElement("span");
+    if (e.finished) {
+      right.className = "badge";
+      right.textContent = "✓ İzlendi";
+    } else {
+      right.textContent = `${fmt(e.position)} / ${fmt(e.duration)}`;
+    }
+    meta.append(left, right);
+
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("div");
+    const pct = e.finished ? 100 : Math.min(100, (e.position / (e.duration || 1)) * 100);
+    fill.style.width = `${pct}%`;
+    bar.appendChild(fill);
+
+    info.append(title, meta, bar);
+
+    const del = document.createElement("button");
+    del.className = "del";
+    del.title = "Geçmişten sil";
+    del.textContent = "✕";
+    del.addEventListener("click", async () => {
+      await chrome.storage.local.remove(KEY_PREFIX + e.vodId);
+      load();
+    });
+
+    li.append(info, del);
+    list.appendChild(li);
+  }
+
+  $("empty").hidden = entries.length > 0;
+  $("count").textContent = entries.length ? `${entries.length} VOD` : "";
+}
+
+$("search").addEventListener("input", render);
+
+$("clear").addEventListener("click", async () => {
+  if (!entries.length || !confirm("Tüm izleme geçmişi silinsin mi?")) return;
+  await chrome.storage.local.remove(entries.map((e) => KEY_PREFIX + e.vodId));
+  load();
+});
+
+$("export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `kick-izleme-gecmisi-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+// Dosya seçme penceresi Chromium'da popup'ı kapattığı için içe aktarma ayrı sekmede yapılır.
+$("import").addEventListener("click", () => chrome.runtime.openOptionsPage());
+
+load();

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Kick izleme geçmişi</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>İzleme geçmişi</h1>
+    <input id="search" type="search" placeholder="Kanal veya başlık ara…">
+  </header>
+  <ul id="list"></ul>
+  <p id="empty" hidden>Henüz kayıtlı bir VOD yok. Kick'te bir yayın geçmişi izlemeye başla, ilerlemen burada görünecek.</p>
+  <footer>
+    <span id="count"></span>
+    <div class="actions">
+      <button id="export" title="Geçmişi JSON olarak indir">Dışa aktar</button>
+      <button id="import" title="JSON dosyasından geçmişi yükle (yeni sekmede açılır)">İçe aktar</button>
+      <button id="clear" class="danger">Tümünü sil</button>
+    </div>
+  </footer>
+  <script src="common.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

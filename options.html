@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Kick VOD – Geçmişi içe aktar</title>
+  <style>
+    body {
+      margin: 0; min-height: 100vh; background: #0f0f12; color: #ececf1;
+      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      display: grid; place-items: center;
+    }
+    main { width: min(520px, 92vw); padding: 28px; background: #18181d; border: 1px solid #2a2a31; border-radius: 12px; }
+    h1 { margin: 0 0 6px; font-size: 18px; }
+    p { color: #9a9aa6; margin: 0 0 18px; }
+    label.btn {
+      display: inline-block; background: #53fc18; color: #000; font-weight: 600;
+      padding: 8px 14px; border-radius: 7px; cursor: pointer;
+    }
+    #result { margin-top: 16px; min-height: 1.5em; }
+    .ok { color: #53fc18; }
+    .err { color: #ff5a5a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Geçmişi içe aktar</h1>
+    <p>Bu eklentiden dışa aktardığın JSON dosyasını seç. Aynı VOD zaten kayıtlıysa daha yeni olan kayıt tutulur.</p>
+    <label class="btn">Dosya seç<input id="import" type="file" accept="application/json,.json" hidden></label>
+    <div id="result"></div>
+  </main>
+  <script src="common.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
