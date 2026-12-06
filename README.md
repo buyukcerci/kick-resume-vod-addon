@@ -15,9 +15,16 @@ Kick yayın geçmişlerinde (VOD) nerede kaldığını kaydeder, aynı VOD'u tek
 - VOD'u yeniden açtığında kayıtlı konuma sarar ve altta **“Kaldığın yerden devam: 1:23:45”** bildirimini gösterir. Bildirimdeki **Baştan başla** düğmesi videoyu başa alır.
 - 15 saniyeden kısa ilerlemeler için sarma yapmaz. Sona 1 dakikadan az kalmışsa VOD'u “İzlendi” sayar ve sarmaz.
 - Araç çubuğundaki eklenti simgesi geçmişi açar: arama, ilerleme çubukları, tek tek silme, tümünü silme ve JSON olarak dışa aktarma. **İçe aktar** düğmesi ayrı bir sekme açar (dosya seçme penceresi açılınca eklenti penceresi kapandığı için); içe aktarılan kayıtlar doğrulanır, geçersizler atlanır.
-- VOD açılınca sesi otomatik açar. Tarayıcı, sayfayla hiç etkileşmeden açılan sesi engellediği için (ör. VOD yeni sekmede açıldıysa) bu durumda sayfaya ilk tıkladığında ya da ilk tuşa bastığında ses açılır. Sesi kendin kapatırsan eklenti dokunmaz. Kapatmak için `content.js` içinde `AUTO_UNMUTE = false` yap.
+- VOD açılınca sesi otomatik açar. Tarayıcı, sayfayla hiç etkileşmeden açılan sesi engellediği için (ör. VOD yeni sekmede açıldıysa) bu durumda sayfaya ilk tıkladığında ya da ilk tuşa bastığında ses açılır. Sesi kendin kapatırsan eklenti dokunmaz. Ayarlardan kapatılabilir.
 - Veriler yalnızca tarayıcıda (`chrome.storage.local`) tutulur, hiçbir yere gönderilmez. En fazla 1000 VOD saklanır, sınır aşılınca en eskileri silinir.
 
 ## Ayarlar
 
-`content.js` dosyasının başındaki sabitlerle değiştirilebilir: `SAVE_EVERY_MS`, `MIN_RESUME_SEC`, `FINISHED_MARGIN_SEC`, `MAX_ENTRIES`, `AUTO_UNMUTE`, `DEFAULT_VOLUME`. Değiştirdikten sonra `brave://extensions` sayfasında eklentiyi yenile.
+Geçmiş penceresinin sağ üstündeki çark simgesi ayarları açar. Değişiklikler anında kaydedilir ve açık Kick sekmelerine de hemen uygulanır:
+
+- **Otomatik devam et**: VOD açılınca kaldığın yere sarar.
+- **Bildirimi göster**: "Kaldığın yerden devam" bildirimi ve "Baştan başla" düğmesi.
+- **En az ilerleme** (varsayılan 15 sn): Bundan az izlenen VOD'lar baştan başlar.
+- **İzlendi sayılma** (varsayılan 60 sn): Sonuna bu kadar kala VOD izlenmiş sayılır.
+- **Sesi otomatik aç** ve **Ses seviyesi** (varsayılan %50): Ses tamamen kısıksa bu seviyeye getirilir.
+- **En fazla kayıt** (varsayılan 1000): Aşılınca en eski VOD'lar silinir.

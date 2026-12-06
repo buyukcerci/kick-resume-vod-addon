@@ -6,14 +6,18 @@
 
   const VOD_PATH_RE = /^\/([^/]+)\/videos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
   const KEY_PREFIX = "vod:";
+  // Kullanıcı ayarları (common.js): popup'taki ayarlar ekranından değişir, anında uygulanır.
+  let cfg = { ...DEFAULT_SETTINGS };
+  const settingsReady = loadSettings().then((s) => { cfg = s; }).catch(() => {});
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && changes[SETTINGS_KEY]) cfg = sanitizeSettings(changes[SETTINGS_KEY].newValue);
+    });
+  } catch { /* yok say */ }
+
   const SAVE_EVERY_MS = 5000;     // oynarken kaç ms'de bir kaydedilsin
-  const MIN_RESUME_SEC = 15;      // bundan kısa ilerleme için sarma yapılmaz
-  const FINISHED_MARGIN_SEC = 60; // sona bu kadar kala "izlendi" sayılır
   const RESTORE_WINDOW_MS = 10000;// oynatıcı konumu sıfırlarsa bu süre boyunca tekrar sarılır
-  const MAX_ENTRIES = 1000;       // en fazla bu kadar VOD tutulur (eskiler silinir)
-  const AUTO_UNMUTE = true;       // VOD açılınca sesi otomatik aç
   const UNMUTE_WINDOW_MS = 12000; // oynatıcı sesi tekrar kapatırsa bu süre boyunca yeniden aç
-  const DEFAULT_VOLUME = 0.5;     // ses seviyesi 0 ise bu seviyeye getir
   const USER_INPUT_MS = 1500;     // bir olay, kullanıcı girdisinden bu kadar sonra gelirse kullanıcınındır
 
   let session = null;
@@ -69,13 +73,7 @@
 
   async function pruneIfNeeded() {
     if (!extAlive()) return;
-    try {
-      const all = await chrome.storage.local.get(null);
-      const keys = Object.keys(all).filter((k) => k.startsWith(KEY_PREFIX));
-      if (keys.length <= MAX_ENTRIES) return;
-      keys.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0));
-      await chrome.storage.local.remove(keys.slice(0, keys.length - MAX_ENTRIES));
-    } catch { /* yok say */ }
+    try { await pruneEntries(); } catch { /* yok say */ }
   }
 
   function parseVod(url) {
@@ -183,7 +181,7 @@
       toastShown: false,
     };
     const s = session;
-    getEntry(info.vodId).then((entry) => {
+    Promise.all([getEntry(info.vodId), settingsReady]).then(([entry]) => {
       if (session !== s) return;
       s.entry = entry;
       s.entryLoaded = true;
@@ -299,7 +297,8 @@
     const prev = s.entry?.position ?? 0;
     // Oynatıcının yükleme/geçiş sırasında konumu sıfırlaması kayıtlı ilerlemeyi silmesin.
     // Kullanıcı kendisi başa sardıysa (yakın zamanda girdi varsa) yazılır.
-    if (!ended && pos < MIN_RESUME_SEC && prev >= MIN_RESUME_SEC && Date.now() - lastUserInput > 3000) return;
+    const minSec = Math.max(cfg.minResumeSec, 1);
+    if (!ended && pos < minSec && prev >= minSec && Date.now() - lastUserInput > 3000) return;
     if (!force && !ended && Math.abs(pos - prev) < 1) { s.lastSave = Date.now(); return; }
 
     const entry = {
@@ -309,7 +308,7 @@
       title: s.title || s.entry?.title || `${s.channel} yayını`,
       position: pos,
       duration: dur,
-      finished: ended || pos >= dur - FINISHED_MARGIN_SEC,
+      finished: ended || pos >= dur - cfg.finishedMarginSec,
       firstWatchedAt: s.entry?.firstWatchedAt || Date.now(),
       updatedAt: Date.now(),
     };
@@ -331,12 +330,12 @@
 
   function unmute(v) {
     v.muted = false;
-    if (v.volume === 0) v.volume = DEFAULT_VOLUME;
+    if (v.volume === 0) v.volume = cfg.defaultVolume / 100;
   }
 
   function ensureSound() {
     const s = session;
-    if (!AUTO_UNMUTE || !s?.video || s.userMuted || s.pendingUnmute) return;
+    if (!cfg.autoUnmute || !s?.video || s.userMuted || s.pendingUnmute) return;
     const v = s.video;
     if (!v.muted && v.volume > 0) return;
 
@@ -392,8 +391,8 @@
 
     const e = s.entry;
     const urlT = new URL(location.href).searchParams.get("t");
-    const shouldResume = !urlT && e && !e.finished && e.position >= MIN_RESUME_SEC &&
-      e.position < dur - FINISHED_MARGIN_SEC;
+    const shouldResume = cfg.autoResume && !urlT && e && !e.finished &&
+      e.position >= cfg.minResumeSec && e.position < dur - cfg.finishedMarginSec;
 
     if (!shouldResume) {
       s.ready = true;
@@ -407,7 +406,7 @@
     s.reachedAt = 0;
     v.currentTime = s.restoreTarget;
 
-    if (s.toastShown) return; // aynı VOD'da yeniden bağlanmada bildirimi tekrar gösterme
+    if (s.toastShown || !cfg.showToast) return; // aynı VOD'da yeniden bağlanmada bildirimi tekrar gösterme
     s.toastShown = true;
     showToast(`⏯ Kaldığın yerden devam: ${fmt(s.restoreTarget)}`, "Baştan başla", () => {
       if (!isCurrent(s) || !s.video) return;

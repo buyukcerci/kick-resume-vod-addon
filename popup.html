@@ -6,20 +6,83 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header>
-    <h1>İzleme geçmişi</h1>
-    <input id="search" type="search" placeholder="Kanal veya başlık ara…">
-  </header>
-  <ul id="list"></ul>
-  <p id="empty" hidden>Henüz kayıtlı bir VOD yok. Kick'te bir yayın geçmişi izlemeye başla, ilerlemen burada görünecek.</p>
-  <footer>
-    <span id="count"></span>
-    <div class="actions">
-      <button id="export" title="Geçmişi JSON olarak indir">Dışa aktar</button>
-      <button id="import" title="JSON dosyasından geçmişi yükle (yeni sekmede açılır)">İçe aktar</button>
-      <button id="clear" class="danger">Tümünü sil</button>
-    </div>
-  </footer>
+  <!-- Geçmiş ekranı -->
+  <div id="main-view" class="view">
+    <header>
+      <div class="header-row">
+        <h1>İzleme geçmişi</h1>
+        <button id="open-settings" class="icon-btn" title="Ayarlar" aria-label="Ayarlar">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94c0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.04 7.04 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+        </button>
+      </div>
+      <input id="search" type="search" placeholder="Kanal veya başlık ara…">
+    </header>
+    <ul id="list"></ul>
+    <p id="empty" hidden>Henüz kayıtlı bir VOD yok. Kick'te bir yayın geçmişi izlemeye başla, ilerlemen burada görünecek.</p>
+    <footer>
+      <span id="count"></span>
+      <div class="actions">
+        <button id="export" title="Geçmişi JSON olarak indir">Dışa aktar</button>
+        <button id="import" title="JSON dosyasından geçmişi yükle (yeni sekmede açılır)">İçe aktar</button>
+        <button id="clear" class="danger">Tümünü sil</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Ayarlar ekranı: açıkken popup'ı tamamen kaplar -->
+  <div id="settings-view" class="view" hidden>
+    <header>
+      <div class="header-row">
+        <button id="close-settings" class="icon-btn" title="Geri" aria-label="Geri">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+        </button>
+        <h1>Ayarlar</h1>
+        <span id="saved" class="saved" aria-live="polite"></span>
+      </div>
+    </header>
+
+    <form id="settings" class="settings" autocomplete="off">
+      <h2>Kaldığın yerden devam</h2>
+      <label class="row">
+        <span class="text"><b>Otomatik devam et</b><small>VOD açılınca kaldığın yere sarar.</small></span>
+        <input type="checkbox" class="switch" name="autoResume">
+      </label>
+      <label class="row">
+        <span class="text"><b>Bildirimi göster</b><small>"Kaldığın yerden devam" ve "Baştan başla" düğmesi.</small></span>
+        <input type="checkbox" class="switch" name="showToast">
+      </label>
+      <label class="row">
+        <span class="text"><b>En az ilerleme</b><small>Bundan az izlenen VOD'lar baştan başlar.</small></span>
+        <span class="num"><input type="number" name="minResumeSec" min="0" max="600" step="5"><em>sn</em></span>
+      </label>
+      <label class="row">
+        <span class="text"><b>İzlendi sayılma</b><small>Sonuna bu kadar kala VOD izlenmiş sayılır.</small></span>
+        <span class="num"><input type="number" name="finishedMarginSec" min="0" max="1800" step="10"><em>sn</em></span>
+      </label>
+
+      <h2>Ses</h2>
+      <label class="row">
+        <span class="text"><b>Sesi otomatik aç</b><small>Tarayıcı izin vermezse ilk tıklamada açılır.</small></span>
+        <input type="checkbox" class="switch" name="autoUnmute">
+      </label>
+      <label class="row" id="volume-row">
+        <span class="text"><b>Ses seviyesi</b><small>Ses tamamen kısıksa bu seviyeye getirilir.</small></span>
+        <span class="range"><input type="range" name="defaultVolume" min="1" max="100"><output id="volume-out"></output></span>
+      </label>
+
+      <h2>Geçmiş</h2>
+      <label class="row">
+        <span class="text"><b>En fazla kayıt</b><small>Aşılınca en eski VOD'lar silinir.</small></span>
+        <span class="num"><input type="number" name="maxEntries" min="50" max="10000" step="50"><em>VOD</em></span>
+      </label>
+    </form>
+
+    <footer>
+      <span class="hint">Değişiklikler anında kaydedilir.</span>
+      <button id="reset-settings" type="button">Varsayılanlara dön</button>
+    </footer>
+  </div>
+
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <form method="dialog">
       <h2 id="confirm-title"></h2>

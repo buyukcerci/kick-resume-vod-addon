@@ -125,3 +125,79 @@ $("export").addEventListener("click", () => {
 $("import").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
 load();
+
+// ---------- ayarlar ekranı ----------
+
+const form = $("settings");
+let savedTimer = 0;
+
+function fillSettings(cfg) {
+  for (const [k, v] of Object.entries(cfg)) {
+    const el = form.elements[k];
+    if (!el) continue;
+    if (el.type === "checkbox") el.checked = v;
+    else el.value = v;
+  }
+  syncSettingsUi();
+}
+
+function readSettings() {
+  const out = {};
+  for (const k of Object.keys(DEFAULT_SETTINGS)) {
+    const el = form.elements[k];
+    if (!el) continue;
+    if (el.type === "checkbox") out[k] = el.checked;
+    else if (el.value !== "") out[k] = Number(el.value);
+  }
+  return out;
+}
+
+// Bağımlı satırları ve gösterilen değerleri güncelle
+function syncSettingsUi() {
+  $("volume-out").textContent = `%${form.elements.defaultVolume.value}`;
+  $("volume-row").classList.toggle("disabled", !form.elements.autoUnmute.checked);
+}
+
+async function persist({ normalize = false } = {}) {
+  const clean = await saveSettings(readSettings());
+  if (normalize) fillSettings(clean); // sınır dışı değerleri düzeltilmiş haliyle göster
+  pruneEntries().then(load); // kayıt sınırı düşürüldüyse fazlalığı hemen sil
+  const s = $("saved");
+  s.textContent = "Kaydedildi";
+  s.classList.add("show");
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => s.classList.remove("show"), 1200);
+}
+
+form.addEventListener("input", (ev) => {
+  syncSettingsUi();
+  // Sayı alanlarını yazarken değil, alandan çıkınca kaydet (ara değerler sınırlanmasın)
+  if (ev.target.type !== "number") persist();
+});
+form.addEventListener("change", (ev) => {
+  if (ev.target.type === "number") persist({ normalize: true });
+});
+form.addEventListener("submit", (ev) => { ev.preventDefault(); persist({ normalize: true }); });
+
+$("reset-settings").addEventListener("click", async () => {
+  fillSettings(DEFAULT_SETTINGS);
+  await persist();
+});
+
+function showSettings(open) {
+  $("main-view").hidden = open;
+  $("settings-view").hidden = !open;
+  (open ? $("close-settings") : $("open-settings")).focus();
+}
+
+$("open-settings").addEventListener("click", async () => {
+  fillSettings(await loadSettings());
+  showSettings(true);
+});
+$("close-settings").addEventListener("click", () => showSettings(false));
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !$("settings-view").hidden && !$("confirm").open) {
+    ev.preventDefault();
+    showSettings(false);
+  }
+});
