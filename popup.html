@@ -20,6 +20,16 @@
       <button id="clear" class="danger">Tümünü sil</button>
     </div>
   </footer>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button value="cancel" id="confirm-cancel">Vazgeç</button>
+        <button value="ok" id="confirm-ok" class="solid-danger">Sil</button>
+      </div>
+    </form>
+  </dialog>
   <script src="common.js"></script>
   <script src="popup.js"></script>
 </body>

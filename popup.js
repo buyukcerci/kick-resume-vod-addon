@@ -13,6 +13,24 @@ const ago = (ts) => {
 
 let entries = [];
 
+// Tarayıcının confirm() penceresi küçük popup'ta kesildiği için temaya uygun kendi penceremiz.
+function confirmDialog({ title, text, okLabel = "Sil" }) {
+  const dlg = $("confirm");
+  $("confirm-title").textContent = title;
+  $("confirm-text").textContent = text;
+  $("confirm-ok").textContent = okLabel;
+  document.body.classList.add("dialog-open");
+  dlg.returnValue = "";
+  dlg.showModal();
+  $("confirm-cancel").focus(); // yanlışlıkla Enter'a basınca silinmesin
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => {
+      document.body.classList.remove("dialog-open");
+      resolve(dlg.returnValue === "ok");
+    }, { once: true });
+  });
+}
+
 async function load() {
   entries = await loadEntries();
   render();
@@ -83,7 +101,13 @@ $("clear").addEventListener("click", async () => {
   // Popup'ta gösterilemeyen (geçersiz) kayıtlar dahil tüm VOD kayıtlarını sil
   const all = await chrome.storage.local.get(null);
   const keys = Object.keys(all).filter((k) => k.startsWith(KEY_PREFIX));
-  if (!keys.length || !confirm("Tüm izleme geçmişi silinsin mi?")) return;
+  if (!keys.length) return;
+  const ok = await confirmDialog({
+    title: "Tüm geçmiş silinsin mi?",
+    text: `${keys.length} VOD'un izleme ilerlemesi kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+    okLabel: "Tümünü sil",
+  });
+  if (!ok) return;
   await chrome.storage.local.remove(keys);
   load();
 });

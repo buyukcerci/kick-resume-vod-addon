@@ -49,3 +49,23 @@ button, .btn {
 }
 button:hover, .btn:hover { border-color: var(--accent); }
 button.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+/* Onay penceresi */
+body.dialog-open { min-height: 230px; } /* popup küçükken pencere kesilmesin */
+dialog {
+  width: calc(100% - 40px); max-width: 320px; padding: 0;
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .6);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(2px); }
+dialog[open] { animation: dlg-in .14s ease-out; }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+dialog form { padding: 16px; }
+dialog h2 { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
+dialog p { margin: 0 0 16px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dialog-actions button { padding: 7px 12px; font-size: 12.5px; }
+button.solid-danger { background: var(--danger); border-color: var(--danger); color: #140404; font-weight: 600; }
+button.solid-danger:hover { background: #ff7676; border-color: #ff7676; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
