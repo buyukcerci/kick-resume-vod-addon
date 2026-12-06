@@ -25,6 +25,7 @@ document.getElementById("import").addEventListener("change", async (ev) => {
       if (!existing || e.updatedAt > (existing.updatedAt || 0)) toSet[key] = e;
     }
     await chrome.storage.local.set(toSet);
+    await pruneEntries();
     const n = Object.keys(toSet).length;
     show(`${n} VOD içe aktarıldı.` + (skipped ? ` ${skipped} geçersiz kayıt atlandı.` : ""), "ok");
   } catch {

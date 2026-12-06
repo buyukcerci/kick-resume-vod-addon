@@ -81,7 +81,9 @@ $("search").addEventListener("input", render);
 
 $("clear").addEventListener("click", async () => {
   if (!entries.length || !confirm("Tüm izleme geçmişi silinsin mi?")) return;
-  await chrome.storage.local.remove(entries.map((e) => KEY_PREFIX + e.vodId));
+  // Popup'ta gösterilemeyen (geçersiz) kayıtlar dahil tüm VOD kayıtlarını sil
+  const all = await chrome.storage.local.get(null);
+  await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith(KEY_PREFIX)));
   load();
 });
 

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Kick VOD Kaldığın Yerden Devam",
   "short_name": "Kick Resume",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Kick yayın geçmişlerinde (VOD) izleme ilerlemeni kaydeder ve videoyu tekrar açtığında kaldığın yere sarar.",
   "permissions": ["storage"],
   "content_scripts": [

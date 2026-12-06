@@ -3,6 +3,7 @@
 
 const KEY_PREFIX = "vod:";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_ENTRIES = 1000; // content.js ile aynı olmalı
 const CHANNEL_RE = /^[A-Za-z0-9_.-]{1,64}$/;
 
 const fmt = (sec) => {
@@ -39,6 +40,15 @@ function sanitizeEntry(e) {
     firstWatchedAt: Math.min(num(e.firstWatchedAt, updatedAt), updatedAt),
     updatedAt,
   };
+}
+
+// En fazla MAX_ENTRIES kayıt tut; en eski güncellenenleri sil.
+async function pruneEntries() {
+  const all = await chrome.storage.local.get(null);
+  const keys = Object.keys(all).filter((k) => k.startsWith(KEY_PREFIX));
+  if (keys.length <= MAX_ENTRIES) return;
+  keys.sort((a, b) => (all[a]?.updatedAt || 0) - (all[b]?.updatedAt || 0));
+  await chrome.storage.local.remove(keys.slice(0, keys.length - MAX_ENTRIES));
 }
 
 async function loadEntries() {

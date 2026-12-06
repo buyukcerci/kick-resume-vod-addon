@@ -21,6 +21,7 @@
   let lastUserInput = 0;
   // Önceki VOD'un oynatıcısı: kaynağı değişmeden yeni VOD'a bağlanmasın.
   let staleVideo = null; // { el, src }
+  const STALE_MAX_MS = 4000; // oynatıcı aynı öğe+kaynağı yeniden kullansa bile en geç bu kadar sonra bağlan
 
   // ---------- yardımcılar ----------
 
@@ -185,9 +186,23 @@
     // Adres değişmiş olabilir; videoyu okumadan, son doğrulanmış konumu kaydet.
     saveNow(true);
     removeToast();
-    if (s.video) staleVideo = { el: s.video, src: s.videoSrc };
+    if (s.video) markStale(s.video, s.videoSrc);
     detachVideo();
     session = null;
+  }
+
+  // Önceki VOD'un oynatıcısını, yeni içerik yüklediğine dair bir işaret gelene
+  // ya da kısa bir süre geçene kadar atla. (Oynatıcı aynı <video> ve aynı kaynak
+  // nesnesiyle yeni VOD'u yüklerse eklentinin hiç bağlanmaması önlenir.)
+  function markStale(el, src) {
+    const stale = { el, src };
+    staleVideo = stale;
+    const release = () => {
+      if (staleVideo === stale) staleVideo = null;
+      for (const ev of ["emptied", "loadstart", "durationchange"]) el.removeEventListener(ev, release);
+    };
+    for (const ev of ["emptied", "loadstart", "durationchange"]) el.addEventListener(ev, release);
+    setTimeout(release, STALE_MAX_MS);
   }
 
   function detachVideo() {
@@ -215,7 +230,8 @@
     on("seeking", () => {
       // Sarma sürerken kullanıcı kendisi bir yere sardıysa ona bırak.
       if (s.restoring && recentUserInput() && lastUserInput > s.restoreStartedAt &&
-          Math.abs(video.currentTime - s.restoreTarget) > 2) {
+          Math.abs(video.currentTime - s.restoreTarget) > 2 &&
+          video.currentTime > 1) { // 0'a atlama oynatıcının sıfırlamasıdır; başa dönmek için "Baştan başla" var
         finishRestore(s);
       }
     });
