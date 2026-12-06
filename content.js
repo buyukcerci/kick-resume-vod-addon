@@ -20,10 +20,14 @@
   let lastHref = "";
   let lastUserInput = 0;
   // Önceki VOD'un oynatıcısı: kaynağı değişmeden yeni VOD'a bağlanmasın.
-  let staleVideo = null; // { el, src, dur }
+  let staleVideo = null; // { el, src, dur, vodId }
   // Son ayrılan VOD'un oynatıcısı (serbest bırakıldıktan sonra da tutulur):
   // aynı öğe aynı kaynak ve süreyle hâlâ eski VOD'u taşıyor olabilir.
-  let retiredVideo = null; // { el, src, dur }
+  let retiredVideo = null; // { el, src, dur, vodId } — vodId: öğedeki içeriğin ait olduğu VOD
+  // Aynı VOD'un süresi yükleme sırasında birkaç saniye oynayabiliyor (ör. 20440 → 20410);
+  // eski içerikten ayırmak için süre en az bu kadar farklı olmalı.
+  const SAME_DURATION_TOLERANCE_SEC = 120;
+  const FRESH_EVENTS = ["emptied", "loadstart", "loadedmetadata"]; // durationchange güvenilir değil
   const STALE_MAX_MS = 4000; // oynatıcı aynı öğe+kaynağı yeniden kullansa bile en geç bu kadar sonra bağlan
 
   // ---------- yardımcılar ----------
@@ -92,7 +96,9 @@
     for (const v of document.querySelectorAll("video")) {
       const key = srcKey(v);
       if (!key) continue;
-      if (staleVideo && v === staleVideo.el && key === staleVideo.src) continue;
+      // Öğe hâlâ önceki bir VOD'un içeriğini taşıyorsa atla; o VOD'a geri dönüldüyse atlama.
+      if (staleVideo && v === staleVideo.el && key === staleVideo.src &&
+          staleVideo.vodId !== session?.vodId) continue;
       const r = v.getBoundingClientRect();
       const area = r.width * r.height;
       if (r.width < 200 || r.height < 100) continue;
@@ -191,7 +197,11 @@
     // Adres değişmiş olabilir; videoyu okumadan, son doğrulanmış konumu kaydet.
     saveNow(true);
     removeToast();
-    if (s.video) markStale(s.video, s.videoSrc, s.video.duration);
+    if (s.video) {
+      // Bu oturum hâlâ eski içeriği bekliyorduysa öğedeki içerik bu VOD'un değil, öncekinindir.
+      const owner = s.awaitFreshMeta && retiredVideo ? retiredVideo.vodId : s.vodId;
+      markStale(s.video, s.videoSrc, s.video.duration, owner);
+    }
     detachVideo();
     session = null;
   }
@@ -199,15 +209,15 @@
   // Önceki VOD'un oynatıcısını, yeni içerik yüklediğine dair bir işaret gelene
   // ya da kısa bir süre geçene kadar atla. (Oynatıcı aynı <video> ve aynı kaynak
   // nesnesiyle yeni VOD'u yüklerse eklentinin hiç bağlanmaması önlenir.)
-  function markStale(el, src, dur) {
-    const stale = { el, src, dur };
+  function markStale(el, src, dur, vodId) {
+    const stale = { el, src, dur, vodId };
     staleVideo = stale;
     retiredVideo = stale;
     const release = () => {
       if (staleVideo === stale) staleVideo = null;
-      for (const ev of ["emptied", "loadstart", "durationchange"]) el.removeEventListener(ev, release);
+      for (const ev of FRESH_EVENTS) el.removeEventListener(ev, release);
     };
-    for (const ev of ["emptied", "loadstart", "durationchange"]) el.addEventListener(ev, release);
+    for (const ev of FRESH_EVENTS) el.addEventListener(ev, release);
     setTimeout(release, STALE_MAX_MS);
   }
 
@@ -228,7 +238,9 @@
     if (staleVideo?.el === video) staleVideo = null;
     // Önceki VOD'un hâlâ aynı kaynağı taşıyan oynatıcısına bağlandıysak (ör. yavaş
     // bağlantıda 4 sn'lik süre doldu), yeni VOD'un metadata'sı gelene kadar karar verme.
-    s.awaitFreshMeta = !!retiredVideo && retiredVideo.el === video && srcKey(video) === retiredVideo.src;
+    // Aynı VOD'a geri dönüldüyse (öğede zaten bu VOD varsa) bekleme.
+    s.awaitFreshMeta = !!retiredVideo && retiredVideo.el === video &&
+      srcKey(video) === retiredVideo.src && retiredVideo.vodId !== s.vodId;
     const freshMeta = () => { s.awaitFreshMeta = false; tryRestore(); };
     const on = (ev, fn) => { video.addEventListener(ev, fn); s.listeners.push([ev, fn]); };
 
@@ -247,8 +259,7 @@
     });
     on("seeked", () => { if (track(s)) saveNow(); });
     on("ended", () => { if (isCurrent(s) && s.ready) saveNow(true, true); });
-    on("loadedmetadata", freshMeta);
-    on("durationchange", () => { if (s.awaitFreshMeta) freshMeta(); });
+    for (const ev of FRESH_EVENTS) on(ev, freshMeta);
     on("volumechange", () => {
       // Oynatıcı bağlandıktan sonraki bir kullanıcı girdisinin hemen ardından gelen kısma,
       // kullanıcının isteğidir; dokunma. (VOD bağlantısına tıklamak gibi önceki girdiler sayılmaz.)
@@ -375,7 +386,8 @@
     const dur = v.duration;
     if (!(v.readyState >= 1) || !isFinite(dur) || dur <= 0) return; // metadata bekleniyor
     // Eski VOD'un oynatıcısı: süre hâlâ eski VOD'unkiyse yeni içerik yüklenmemiştir.
-    if (s.awaitFreshMeta && retiredVideo && Math.abs(dur - retiredVideo.dur) < 1) return;
+    if (s.awaitFreshMeta && retiredVideo &&
+        Math.abs(dur - retiredVideo.dur) < SAME_DURATION_TOLERANCE_SEC) return;
     s.awaitFreshMeta = false;
 
     const e = s.entry;
