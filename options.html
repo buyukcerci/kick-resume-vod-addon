@@ -2,33 +2,56 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <title>Kick VOD – Geçmişi içe aktar</title>
+  <title>Kick VOD – Ayarlar ve içe aktarma</title>
+  <link rel="stylesheet" href="popup.css">
   <style>
-    body {
-      margin: 0; min-height: 100vh; background: #0f0f12; color: #ececf1;
-      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-      display: grid; place-items: center;
-    }
-    main { width: min(520px, 92vw); padding: 28px; background: #18181d; border: 1px solid #2a2a31; border-radius: 12px; }
-    h1 { margin: 0 0 6px; font-size: 18px; }
-    p { color: #9a9aa6; margin: 0 0 18px; }
+    /* popup.css küçük pencere içindir; sayfa düzeni burada */
+    body { width: auto; max-height: none; min-height: 100vh; font-size: 14px; }
+    main { width: min(520px, 92vw); margin: 32px auto; display: grid; gap: 20px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .card > .head { display: flex; align-items: center; gap: 10px; padding: 18px 18px 8px; }
+    .card h1 { font-size: 18px; }
+    .card footer { padding: 12px 18px; }
+    .settings { max-height: none; padding: 0 6px 6px; }
+    .row:hover { background: rgba(255, 255, 255, .03); }
+    .num input { background: var(--bg); }
+    #ice-aktar { padding: 18px; }
+    #ice-aktar p { color: var(--muted); margin: 6px 0 16px; }
     label.btn {
-      display: inline-block; background: #53fc18; color: #000; font-weight: 600;
-      padding: 8px 14px; border-radius: 7px; cursor: pointer;
+      display: inline-block; position: relative; background: var(--accent); color: #000; font-weight: 600;
+      padding: 8px 14px; border: 0; border-radius: 7px; font-size: 14px;
     }
+    label.btn:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+    /* Gizli ama klavyeyle ulaşılabilir */
+    #import { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
     #result { margin-top: 16px; min-height: 1.5em; }
-    .ok { color: #53fc18; }
-    .err { color: #ff5a5a; }
+    .ok { color: var(--accent); }
+    .err { color: var(--danger); }
   </style>
 </head>
 <body>
   <main>
-    <h1>Geçmişi içe aktar</h1>
-    <p>Bu eklentiden dışa aktardığın JSON dosyasını seç. Aynı VOD zaten kayıtlıysa daha yeni olan kayıt tutulur.</p>
-    <label class="btn">Dosya seç<input id="import" type="file" accept="application/json,.json" hidden></label>
-    <div id="result"></div>
+    <section class="card">
+      <div class="head">
+        <h1>Ayarlar</h1>
+        <span id="saved" class="saved" aria-live="polite"></span>
+      </div>
+      <div id="settings-slot"></div>
+      <footer>
+        <span class="hint">Değişiklikler anında kaydedilir.</span>
+        <button id="reset-settings" type="button">Varsayılanlara dön</button>
+      </footer>
+    </section>
+
+    <section class="card" id="ice-aktar">
+      <h1>Geçmişi içe aktar</h1>
+      <p>Bu eklentiden dışa aktardığın JSON dosyasını seç. Aynı VOD zaten kayıtlıysa daha yeni olan kayıt tutulur.</p>
+      <label class="btn">Dosya seç<input id="import" type="file" accept="application/json,.json"></label>
+      <div id="result" role="status"></div>
+    </section>
   </main>
   <script src="common.js"></script>
+  <script src="ui.js"></script>
   <script src="options.js"></script>
 </body>
 </html>
