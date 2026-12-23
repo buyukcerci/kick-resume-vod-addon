@@ -19,10 +19,15 @@
   const RESTORE_WINDOW_MS = 10000;// oynatıcı konumu sıfırlarsa bu süre boyunca tekrar sarılır
   const UNMUTE_WINDOW_MS = 12000; // oynatıcı sesi tekrar kapatırsa bu süre boyunca yeniden aç
   const USER_INPUT_MS = 1500;     // bir olay, kullanıcı girdisinden bu kadar sonra gelirse kullanıcınındır
+  const DRAG_MAX_MS = 30000;      // bırakma olayı kaçarsa sürükleme en geç bu kadar sonra bitmiş sayılır
 
   let session = null;
   let lastHref = "";
   let lastUserInput = 0;
+  let pointerDownAt = 0;    // fare/parmak basılıysa basıldığı an, değilse 0
+  // Kullanıcı sesi kendisi kapattı. VOD'a değil sayfaya bağlı: başka VOD'a geçince de
+  // geçerli, kullanıcı sesi kendisi açana kadar dokunma.
+  let userMuted = false;
   // Önceki VOD'un oynatıcısı: kaynağı değişmeden yeni VOD'a bağlanmasın.
   let staleVideo = null; // { el, src, dur, vodId }
   // Son ayrılan VOD'un oynatıcısı (serbest bırakıldıktan sonra da tutulur):
@@ -53,7 +58,12 @@
   // (MediaSourceHandle) olarak bağladığı için currentSrc boş olabilir; nesne kimliği kullanılır.
   const srcKey = (v) => v.currentSrc || v.srcObject || null;
 
-  const recentUserInput = () => Date.now() - lastUserInput < USER_INPUT_MS;
+  // Kaydırıcıyı sürüklemek uzun sürebilir: basılı tutulduğu sürece olaylar kullanıcınındır.
+  const holdingPointer = () => pointerDownAt > 0 && Date.now() - pointerDownAt < DRAG_MAX_MS;
+  const recentUserInput = () => holdingPointer() || Date.now() - lastUserInput < USER_INPUT_MS;
+
+  // Tarayıcı sesli oynatmaya izin veriyor mu? Her tuş etkileşim sayılmaz (ör. Escape).
+  const canPlaySound = () => !!navigator.userActivation?.hasBeenActive;
 
   async function getEntry(vodId) {
     if (!extAlive()) return null;
@@ -174,8 +184,8 @@
       lastGood: null,      // bu VOD'a ait olduğu doğrulanmış son konum { pos, dur }
       lastSave: 0,
       soundUntil: 0,       // otomatik ses açma bu zamana kadar denenir
-      userMuted: false,    // kullanıcı sesi kendisi kapattıysa dokunma
       pendingUnmute: false,// tarayıcı izin vermediyse ilk etkileşimde açılacak
+      seen: document.visibilityState === "visible", // sekme bu VOD'da en az bir kez öne geldi mi
       attachedAt: 0,
       awaitFreshMeta: false, // eski VOD'un oynatıcısına bağlandıysa yeni metadata beklenir
       toastShown: false,
@@ -259,12 +269,11 @@
     on("ended", () => { if (isCurrent(s) && s.ready) saveNow(true, true); });
     for (const ev of FRESH_EVENTS) on(ev, freshMeta);
     on("volumechange", () => {
-      // Oynatıcı bağlandıktan sonraki bir kullanıcı girdisinin hemen ardından gelen kısma,
-      // kullanıcının isteğidir; dokunma. (VOD bağlantısına tıklamak gibi önceki girdiler sayılmaz.)
-      if ((video.muted || video.volume === 0) && lastUserInput > s.attachedAt && recentUserInput()) {
-        s.userMuted = true;
-        s.pendingUnmute = false;
-      }
+      // Oynatıcı bağlandıktan sonraki bir kullanıcı girdisinin hemen ardından gelen değişiklik
+      // kullanıcının isteğidir. (VOD bağlantısına tıklamak gibi önceki girdiler sayılmaz.)
+      if (lastUserInput <= s.attachedAt || !recentUserInput()) return;
+      userMuted = video.muted || video.volume === 0;
+      if (userMuted) s.pendingUnmute = false;
     });
 
     s.soundUntil = Date.now() + UNMUTE_WINDOW_MS;
@@ -335,12 +344,11 @@
 
   function ensureSound() {
     const s = session;
-    if (!cfg.autoUnmute || !s?.video || s.userMuted || s.pendingUnmute) return;
+    if (!cfg.autoUnmute || !s?.video || userMuted || s.pendingUnmute) return;
     const v = s.video;
     if (!v.muted && v.volume > 0) return;
 
-    const hasActivation = navigator.userActivation ? navigator.userActivation.hasBeenActive : false;
-    if (!hasActivation) {
+    if (!canPlaySound()) {
       // Kullanıcı sayfayla etkileşmeden ses açılırsa tarayıcı videoyu durdurur;
       // sessiz oynamaya devam et, ilk tıklama/tuşta aç. (Süre sınırı yok: arka plan sekmeleri de.)
       s.pendingUnmute = true;
@@ -366,7 +374,9 @@
     s.pendingUnmute = false;
     // Kick'in kendi ses düğmesine basıldıysa önce onun işini bitirmesini bekle
     setTimeout(() => {
-      if (session !== s || !s.video || s.userMuted) return;
+      if (session !== s || !s.video || userMuted) return;
+      // Girdi etkileşim sayılmadıysa (ör. Escape) bir sonrakini bekle; yoksa video durur.
+      if (!canPlaySound()) { s.pendingUnmute = true; return; }
       if (s.video.muted || s.video.volume === 0) unmute(s.video);
     }, 300);
   }
@@ -480,15 +490,23 @@
   // Navigation API destekleniyorsa URL değişimini beklemeden yakala.
   try { window.navigation?.addEventListener("currententrychange", () => tick()); } catch { /* yok */ }
 
-  document.addEventListener("pointerdown", onUserInput, true);
+  document.addEventListener("pointerdown", (ev) => {
+    if (!ev.button) pointerDownAt = Date.now(); // yalnızca sol tuş/dokunma sürükler
+    onUserInput();
+  }, true);
+  // Sürüklemenin bittiği an da kullanıcı girdisidir.
+  document.addEventListener("pointerup", () => { pointerDownAt = 0; onUserInput(); }, true);
+  document.addEventListener("pointercancel", () => { pointerDownAt = 0; }, true);
+  window.addEventListener("blur", () => { pointerDownAt = 0; });
   document.addEventListener("keydown", onUserInput, true);
 
   window.addEventListener("pagehide", () => saveNow(true));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       saveNow(true);
-    } else if (session) {
-      // Arka planda açılan sekme öne gelince ses açma penceresini yeniden başlat
+    } else if (session && !session.seen) {
+      // Arka planda açılan sekme ilk kez öne gelince ses açma penceresini yeniden başlat
+      session.seen = true;
       session.soundUntil = Date.now() + UNMUTE_WINDOW_MS;
       ensureSound();
     }
