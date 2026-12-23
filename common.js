@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   autoUnmute: true,        // sesi otomatik aç
   defaultVolume: 50,       // ses 0 ise bu seviyeye getir (%)
   minResumeSec: 15,        // bundan kısa ilerleme için sarma yapılmaz
-  finishedMarginSec: 60,   // sona bu kadar kala "izlendi" sayılır
+  finishedMarginSec: 60,   // sona bu kadar kala "izlendi" sayılır (en çok sürenin %10'u)
   maxEntries: 1000,        // en fazla bu kadar VOD saklanır
 });
 // Sayısal ayarların sınırları
@@ -60,10 +60,16 @@ const fmt = (sec) => {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 };
 
+// Sona ne kadar kala "izlendi" sayılacağı. Kısa VOD'lar daha başında izlenmiş sayılmasın
+// diye pay, sürenin %10'unu geçemez.
+const finishedMargin = (dur, marginSec) => Math.min(marginSec, dur * 0.1);
+
 const num = (x, def = 0) => (typeof x === "number" && isFinite(x) && x >= 0 ? x : def);
 
+// Adres kayıtta tutulmaz; her zaman kanal + VOD id'den kurulur.
+const vodUrl = (e) => `https://kick.com/${e.channel}/videos/${e.vodId}`;
+
 // Bir kaydı doğrula ve eksiklerini tamamla. Geçersizse null döner.
-// URL hiçbir zaman kayıttan alınmaz; her zaman kanal + VOD id'den kick.com adresi kurulur.
 function sanitizeEntry(e) {
   if (!e || typeof e !== "object") return null;
   const vodId = String(e.vodId || "").toLowerCase();
@@ -72,29 +78,42 @@ function sanitizeEntry(e) {
   const duration = num(e.duration);
   const position = Math.min(num(e.position), duration || Infinity);
   const now = Date.now();
-  const updatedAt = Math.min(num(e.updatedAt, now), now);
+  // Zamanı bilinmeyen kayıt en eski sayılır (0); daha yeni bir ilerlemenin yerine geçmesin.
+  const updatedAt = Math.min(num(e.updatedAt), now);
+  const previousPosition = Math.min(num(e.previousPosition), duration || Infinity);
   const title = typeof e.title === "string" && e.title.trim() ? e.title.trim().slice(0, 300) : `${channel} yayını`;
   return {
     vodId,
     channel,
-    url: `https://kick.com/${channel}/videos/${vodId}`,
     title,
     position,
     duration,
     finished: e.finished === true,
     firstWatchedAt: Math.min(num(e.firstWatchedAt, updatedAt), updatedAt),
     updatedAt,
+    ...(previousPosition ? { previousPosition } : {}),
+    ...(typeof e.viaT === "string" && /^\w{1,16}$/.test(e.viaT) ? { viaT: e.viaT } : {}),
   };
 }
 
-// En fazla maxEntries kayıt tut; en eski güncellenenleri sil.
+// VOD kayıtlarının anahtarları. Tarayıcı destekliyorsa kayıtların içeriği hiç okunmaz.
+async function entryKeys() {
+  const keys = chrome.storage.local.getKeys
+    ? await chrome.storage.local.getKeys()
+    : Object.keys(await chrome.storage.local.get(null));
+  return keys.filter((k) => k.startsWith(KEY_PREFIX));
+}
+
+// En fazla maxEntries kayıt tut; en eski güncellenenleri sil. Silinen anahtarları döndürür.
 async function pruneEntries() {
+  const { maxEntries } = await loadSettings();
+  if ((await entryKeys()).length <= maxEntries) return [];
   const all = await chrome.storage.local.get(null);
-  const max = sanitizeSettings(all[SETTINGS_KEY]).maxEntries;
   const keys = Object.keys(all).filter((k) => k.startsWith(KEY_PREFIX));
-  if (keys.length <= max) return;
   keys.sort((a, b) => (all[a]?.updatedAt || 0) - (all[b]?.updatedAt || 0));
-  await chrome.storage.local.remove(keys.slice(0, keys.length - max));
+  const old = keys.slice(0, Math.max(0, keys.length - maxEntries));
+  await chrome.storage.local.remove(old);
+  return old;
 }
 
 async function loadEntries() {
@@ -103,5 +122,6 @@ async function loadEntries() {
     .filter(([k]) => k.startsWith(KEY_PREFIX))
     .map(([, v]) => sanitizeEntry(v))
     .filter(Boolean)
+    .map((e) => ({ ...e, url: vodUrl(e) }))
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
