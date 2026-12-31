@@ -1,6 +1,6 @@
 # History and data
 
-[← README](../../README.en.md) · [Installation](../../README.en.md#installation) · [How it works](how-it-works.md) · **History and data** · [Settings](settings.md) · [Türkçe](../gecmis-ve-veriler.md)
+[← README](../../README.md) · [Installation](../../README.md#installation) · [How it works](how-it-works.md) · **History and data** · [Settings](settings.md) · [Türkçe](../gecmis-ve-veriler.md)
 
 ## The history window
 

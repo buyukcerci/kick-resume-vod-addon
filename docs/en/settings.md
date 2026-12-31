@@ -1,6 +1,6 @@
 # Settings
 
-[← README](../../README.en.md) · [Installation](../../README.en.md#installation) · [How it works](how-it-works.md) · [History and data](history-and-data.md) · **Settings** · [Türkçe](../ayarlar.md)
+[← README](../../README.md) · [Installation](../../README.md#installation) · [How it works](how-it-works.md) · [History and data](history-and-data.md) · **Settings** · [Türkçe](../ayarlar.md)
 
 Open them with the gear icon at the top right of the history window. **Options** in the browser's extension menu shows the same settings.
 

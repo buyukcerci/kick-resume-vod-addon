@@ -1,6 +1,6 @@
 # Geçmiş ve veriler
 
-[← README](../README.md) · [Kurulum](../README.md#kurulum) · [Nasıl çalışır](nasil-calisir.md) · **Geçmiş ve veriler** · [Ayarlar](ayarlar.md) · [English](en/history-and-data.md)
+[← README](../README.tr.md) · [Kurulum](../README.tr.md#kurulum) · [Nasıl çalışır](nasil-calisir.md) · **Geçmiş ve veriler** · [Ayarlar](ayarlar.md) · [English](en/history-and-data.md)
 
 ## Geçmiş penceresi
 

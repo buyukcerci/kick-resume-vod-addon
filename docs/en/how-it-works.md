@@ -1,6 +1,6 @@
 # How it works
 
-[← README](../../README.en.md) · [Installation](../../README.en.md#installation) · **How it works** · [History and data](history-and-data.md) · [Settings](settings.md) · [Türkçe](../nasil-calisir.md)
+[← README](../../README.md) · [Installation](../../README.md#installation) · **How it works** · [History and data](history-and-data.md) · [Settings](settings.md) · [Türkçe](../nasil-calisir.md)
 
 The extension runs on `kick.com/<channel>/videos/<id>` pages.
 

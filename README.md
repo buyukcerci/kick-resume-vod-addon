@@ -1,26 +1,26 @@
-# Kick VOD – Kaldığın Yerden Devam
+# Kick VOD Resume
 
-[Kurulum](#kurulum) · [Nasıl çalışır](docs/nasil-calisir.md) · [Geçmiş ve veriler](docs/gecmis-ve-veriler.md) · [Ayarlar](docs/ayarlar.md) · [English](README.en.md)
+[Installation](#installation) · [How it works](docs/en/how-it-works.md) · [History and data](docs/en/history-and-data.md) · [Settings](docs/en/settings.md) · [Türkçe](README.tr.md)
 
-Kick yayın geçmişlerinde (VOD) nerede kaldığını kaydeder, aynı VOD'u tekrar açtığında videoyu oraya sarar.
+Remembers where you stopped in Kick past broadcasts (VODs) and jumps back there when you open the same VOD again.
 
-- Konumu izlerken kendiliğinden kaydeder, mini oynatıcıda da.
-- İzlediklerini arama ve ilerleme çubuklarıyla listeler.
-- VOD açılınca sesi açar, istersen kapatırsın.
-- Verileri yalnızca tarayıcında tutar, hiçbir yere göndermez.
-- Türkçe ve İngilizce çalışır, dili tarayıcına göre seçer.
+- Saves your position automatically while you watch, in the mini player too.
+- Lists what you've watched, with search and progress bars.
+- Unmutes a VOD when it opens. You can turn that off.
+- Keeps your data in your browser only and sends it nowhere.
+- Works in English and Turkish, and picks the language from your browser.
 
-## Kurulum
+## Installation
 
-Brave Origin, Brave ve Chrome'da adımlar aynı.
+The steps are the same in Brave Origin, Brave and Chrome.
 
-1. Adres çubuğuna `brave://extensions` yaz (Chrome'da `chrome://extensions`).
-2. Sağ üstten **Geliştirici modu**nu aç.
-3. **Paketlenmemiş öğe yükle**'ye tıkla ve bu klasörü seç.
-4. Açık Kick sekmeleri varsa yenile.
+1. Type `brave://extensions` in the address bar (`chrome://extensions` in Chrome).
+2. Turn on **Developer mode** in the top right.
+3. Click **Load unpacked** and choose this folder.
+4. Reload any Kick tabs you have open.
 
-## Belgeler
+## Documentation
 
-- [Nasıl çalışır](docs/nasil-calisir.md): kaydetme, geri sarma, iki sekme ve ses
-- [Geçmiş ve veriler](docs/gecmis-ve-veriler.md): geçmiş penceresi, yedek alma, verilerin yeri
-- [Ayarlar](docs/ayarlar.md): her ayarın işi ve varsayılanı
+- [How it works](docs/en/how-it-works.md): saving, resuming, two tabs and sound
+- [History and data](docs/en/history-and-data.md): the history window, backups, where your data is kept
+- [Settings](docs/en/settings.md): what each setting does and its default

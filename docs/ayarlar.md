@@ -1,6 +1,6 @@
 # Ayarlar
 
-[← README](../README.md) · [Kurulum](../README.md#kurulum) · [Nasıl çalışır](nasil-calisir.md) · [Geçmiş ve veriler](gecmis-ve-veriler.md) · **Ayarlar** · [English](en/settings.md)
+[← README](../README.tr.md) · [Kurulum](../README.tr.md#kurulum) · [Nasıl çalışır](nasil-calisir.md) · [Geçmiş ve veriler](gecmis-ve-veriler.md) · **Ayarlar** · [English](en/settings.md)
 
 Geçmiş penceresinin sağ üstündeki çark simgesiyle açılır. Tarayıcının eklenti menüsündeki **Seçenekler** de aynı ayarları gösterir.
 
