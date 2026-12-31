@@ -1,0 +1,5 @@
+{
+  "name": { "message": "Kick VOD Kaldığın Yerden Devam" },
+  "description": { "message": "Kick yayın geçmişlerinde (VOD) izleme ilerlemeni kaydeder ve videoyu tekrar açtığında kaldığın yere sarar." },
+  "action_title": { "message": "Kick izleme geçmişi" }
+}

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html>
 <head>
   <meta charset="utf-8">
-  <title>Kick VOD – Ayarlar ve içe aktarma</title>
+  <title data-i18n="optionsPage"></title>
   <link rel="stylesheet" href="popup.css">
   <style>
     /* popup.css küçük pencere içindir; sayfa düzeni burada */
@@ -14,7 +14,7 @@
     .card footer { padding: 12px 18px; }
     .settings { max-height: none; padding: 0 6px 6px; }
     .row:hover { background: rgba(255, 255, 255, .03); }
-    .num input { background: var(--bg); }
+    .num input, .settings select { background: var(--bg); }
     #ice-aktar { padding: 18px; }
     #ice-aktar p { color: var(--muted); margin: 6px 0 16px; }
     label.btn {
@@ -33,23 +33,24 @@
   <main>
     <section class="card">
       <div class="head">
-        <h1>Ayarlar</h1>
+        <h1 data-i18n="settings"></h1>
         <span id="saved" class="saved" aria-live="polite"></span>
       </div>
       <div id="settings-slot"></div>
       <footer>
-        <span class="hint">Değişiklikler anında kaydedilir.</span>
-        <button id="reset-settings" type="button">Varsayılanlara dön</button>
+        <span class="hint" data-i18n="savedInstantly"></span>
+        <button id="reset-settings" type="button" data-i18n="resetSettings"></button>
       </footer>
     </section>
 
     <section class="card" id="ice-aktar">
-      <h1>Geçmişi içe aktar</h1>
-      <p>Bu eklentiden dışa aktardığın JSON dosyasını seç. Aynı VOD zaten kayıtlıysa daha yeni olan kayıt tutulur.</p>
-      <label class="btn">Dosya seç<input id="import" type="file" accept="application/json,.json"></label>
+      <h1 data-i18n="importTitle"></h1>
+      <p data-i18n="importHelp"></p>
+      <label class="btn"><span data-i18n="chooseFile"></span><input id="import" type="file" accept="application/json,.json"></label>
       <div id="result" role="status"></div>
     </section>
   </main>
+  <script src="i18n.js"></script>
   <script src="common.js"></script>
   <script src="ui.js"></script>
   <script src="options.js"></script>

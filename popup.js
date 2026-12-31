@@ -1,13 +1,13 @@
 "use strict";
 
 const ago = (ts) => {
-  if (!ts) return "tarihi bilinmiyor"; // zamansız içe aktarılmış kayıt
+  if (!ts) return t("dateUnknown"); // zamansız içe aktarılmış kayıt
   const d = (Date.now() - ts) / 1000;
-  if (d < 60) return "az önce";
-  if (d < 3600) return `${Math.floor(d / 60)} dk önce`;
-  if (d < 86400) return `${Math.floor(d / 3600)} sa önce`;
-  if (d < 86400 * 30) return `${Math.floor(d / 86400)} gün önce`;
-  return new Date(ts).toLocaleDateString("tr-TR");
+  if (d < 60) return t("justNow");
+  if (d < 3600) return t("minutesAgo", Math.floor(d / 60));
+  if (d < 86400) return t("hoursAgo", Math.floor(d / 3600));
+  if (d < 86400 * 30) return t("daysAgo", Math.floor(d / 86400));
+  return t("date", ts);
 };
 
 const PAGE_SIZE = 100; // listeye bir seferde eklenen satır
@@ -16,7 +16,7 @@ let entries = [];
 let shown = [];   // aramayla eşleşenler
 let drawn = 0;    // bunlardan listeye çizilenler
 
-const searchText = (e) => `${e.channel} ${e.title}`.toLocaleLowerCase("tr-TR");
+const searchText = (e) => foldCase(`${e.channel} ${e.title}`);
 
 async function load() {
   entries = (await loadEntries()).map((e) => ({ ...e, search: searchText(e) }));
@@ -24,7 +24,7 @@ async function load() {
 }
 
 function render() {
-  const q = $("search").value.trim().toLocaleLowerCase("tr-TR");
+  const q = foldCase($("search").value.trim());
   shown = q ? entries.filter((e) => e.search.includes(q)) : entries;
   drawn = 0;
   $("list").textContent = "";
@@ -45,7 +45,7 @@ function updateSummary() {
   $("empty").hidden = entries.length > 0;
   $("no-match").hidden = !entries.length || shown.length > 0;
   $("count").textContent = !entries.length ? ""
-    : searching ? `${shown.length} / ${entries.length} VOD` : `${entries.length} VOD`;
+    : searching ? t("countFound", shown.length, entries.length) : t("count", entries.length);
 }
 
 function row(e) {
@@ -57,7 +57,7 @@ function row(e) {
   info.href = e.url;
   info.target = "_blank";
   info.rel = "noopener";
-  info.title = e.previousPosition ? `${e.url}\nÖnceki konum: ${fmt(e.previousPosition)}` : e.url;
+  info.title = e.previousPosition ? `${e.url}\n${t("previousPosition", fmt(e.previousPosition))}` : e.url;
   info.addEventListener("click", (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; // yeni sekme/pencere isteğini tarayıcıya bırak
     ev.preventDefault();
@@ -75,7 +75,7 @@ function row(e) {
   const right = document.createElement("span");
   if (e.finished) {
     right.className = "badge";
-    right.textContent = "✓ İzlendi";
+    right.textContent = t("watched");
   } else {
     right.textContent = `${fmt(e.position)} / ${fmt(e.duration)}`;
   }
@@ -92,8 +92,8 @@ function row(e) {
 
   const del = document.createElement("button");
   del.className = "del";
-  del.title = "Geçmişten sil";
-  del.setAttribute("aria-label", `Geçmişten sil: ${title.textContent}`);
+  del.title = t("remove");
+  del.setAttribute("aria-label", t("removeTitle", title.textContent));
   del.textContent = "✕";
   del.addEventListener("click", async () => {
     await chrome.storage.local.remove(KEY_PREFIX + e.vodId);
@@ -149,9 +149,9 @@ $("clear").addEventListener("click", async () => {
   const keys = await entryKeys();
   if (!keys.length) return;
   const ok = await confirmDialog({
-    title: "Tüm geçmiş silinsin mi?",
-    text: `${keys.length} VOD'un izleme ilerlemesi kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
-    okLabel: "Tümünü sil",
+    title: t("clearAsk"),
+    text: t("clearText", keys.length),
+    okLabel: t("clear"),
   });
   if (!ok) return;
   await chrome.storage.local.remove(keys);
@@ -162,7 +162,7 @@ $("export").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(entries.map(({ search, ...e }) => e), null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `kick-izleme-gecmisi-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `${t("exportFile")}-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
@@ -171,11 +171,11 @@ $("export").addEventListener("click", () => {
 $("import").addEventListener("click", () =>
   chrome.tabs.create({ url: chrome.runtime.getURL("options.html#ice-aktar") }));
 
-load();
+loadLanguage().then(load);
 
 // ---------- ayarlar ekranı ----------
 
-const fillSettings = setupSettings({ onPruned: load });
+const fillSettings = setupSettings({ onPruned: load, onLanguage: load });
 
 function showSettings(open) {
   $("main-view").hidden = open;

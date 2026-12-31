@@ -1,0 +1,5 @@
+{
+  "name": { "message": "Kick VOD Resume" },
+  "description": { "message": "Saves your progress in Kick past broadcasts (VODs) and picks up where you left off when you open them again." },
+  "action_title": { "message": "Kick watch history" }
+}

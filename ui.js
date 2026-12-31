@@ -1,11 +1,29 @@
 "use strict";
 // Geçmiş penceresi (popup) ile seçenekler sayfasının ortak arayüz parçaları:
-// onay penceresi ve ayar formu. İkisinin de HTML'i popup.html'dedir.
+// metinlerin yerleştirilmesi, onay penceresi ve ayar formu. Son ikisinin HTML'i popup.html'dedir.
 
 const $ = (id) => document.getElementById(id);
 
+// HTML'deki metinleri seçili dilde yazar: data-i18n öğenin içini, data-i18n-title gibi olanlar
+// o özniteliği doldurur.
+function translatePage() {
+  document.documentElement.lang = language;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const attr of ["title", "aria-label", "placeholder"]) {
+    for (const el of document.querySelectorAll(`[data-i18n-${attr}]`)) {
+      el.setAttribute(attr, t(el.getAttribute(`data-i18n-${attr}`)));
+    }
+  }
+}
+
+// Sayfa açılırken bir kez. Metinler ayar okununca yazılır, önce yanlış dilde görünmesinler.
+async function loadLanguage() {
+  await loadSettings().then((s) => setLanguage(s.language)).catch(() => {});
+  translatePage();
+}
+
 // Tarayıcının confirm() penceresi küçük popup'ta kesildiği için temaya uygun kendi penceremiz.
-function confirmDialog({ title, text, okLabel = "Sil" }) {
+function confirmDialog({ title, text, okLabel }) {
   const dlg = $("confirm");
   $("confirm-title").textContent = title;
   $("confirm-text").textContent = text;
@@ -24,7 +42,8 @@ function confirmDialog({ title, text, okLabel = "Sil" }) {
 
 // Ayar formunu çalıştırır; formu dolduran işlevi döndürür.
 // onPruned: kayıt sınırı düşürülüp eski kayıtlar silinince çağrılır.
-function setupSettings({ onPruned = () => {} } = {}) {
+// onLanguage: dil değişince, sayfadaki sabit metinler çevrildikten sonra çağrılır.
+function setupSettings({ onPruned = () => {}, onLanguage = () => {} } = {}) {
   const TYPING_MS = 500; // yazma bitince bu kadar sonra kaydet
   const form = $("settings");
   let savedTimer = 0;
@@ -43,7 +62,7 @@ function setupSettings({ onPruned = () => {} } = {}) {
 
   // Bağımlı satırları ve gösterilen değerleri güncelle
   function syncUi() {
-    $("volume-out").textContent = `%${form.elements.defaultVolume.value}`;
+    $("volume-out").textContent = t("percent", form.elements.defaultVolume.value);
     $("volume-row").classList.toggle("disabled", !form.elements.autoUnmute.checked);
   }
 
@@ -53,7 +72,7 @@ function setupSettings({ onPruned = () => {} } = {}) {
       const el = form.elements[k];
       if (!el) continue;
       if (el.type === "checkbox") out[k] = el.checked;
-      else if (el.value !== "") out[k] = Number(el.value);
+      else if (el.value !== "") out[k] = typeof DEFAULT_SETTINGS[k] === "number" ? Number(el.value) : el.value;
     }
     return out;
   }
@@ -73,15 +92,20 @@ function setupSettings({ onPruned = () => {} } = {}) {
   }
 
   const askPrune = (count, max) => confirmDialog({
-    title: `${count} eski kayıt silinsin mi?`,
-    text: `Yeni sınır ${max} kayıt. Sınırı aşan en eski ${count} VOD'un izleme ilerlemesi kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
-    okLabel: `${count} kaydı sil`,
+    title: t("pruneAsk", count),
+    text: t("pruneText", count, max),
+    okLabel: t("pruneOk", count),
   });
 
   async function store(settings, stored) {
     await saveSettings(settings);
     if (settings.maxEntries < stored.maxEntries && (await pruneEntries()).length) onPruned();
-    status("Kaydedildi");
+    if (setLanguage(settings.language)) {
+      translatePage();
+      syncUi();
+      onLanguage();
+    }
+    status(t("saved"));
   }
 
   // Alandan çıkınca, Enter'da ya da anahtar/kaydırıcı değişince: her şeyi kaydet.
@@ -107,7 +131,7 @@ function setupSettings({ onPruned = () => {} } = {}) {
     const deletes = await overflow(next.maxEntries, stored);
     if (deletes) next.maxEntries = stored.maxEntries;
     await store(sanitizeSettings(next), stored);
-    if (deletes) status("Uygulamak için Enter'a bas", { keep: true });
+    if (deletes) status(t("pressEnter"), { keep: true });
   }
 
   async function reset() {
@@ -121,7 +145,7 @@ function setupSettings({ onPruned = () => {} } = {}) {
   // Sırayla çalıştır: Enter hem "change" hem "submit" üretir, onay iki kez sorulmasın.
   const run = (job) => {
     clearTimeout(typingTimer);
-    queue = queue.then(job).catch(() => status("Kaydedilemedi", { keep: true }));
+    queue = queue.then(job).catch(() => status(t("saveFailed"), { keep: true }));
   };
 
   form.addEventListener("input", (ev) => {

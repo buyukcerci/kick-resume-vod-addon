@@ -1,20 +1,21 @@
 {
   "manifest_version": 3,
-  "name": "Kick VOD Kaldığın Yerden Devam",
+  "name": "__MSG_name__",
   "short_name": "Kick Resume",
-  "version": "1.4.0",
-  "description": "Kick yayın geçmişlerinde (VOD) izleme ilerlemeni kaydeder ve videoyu tekrar açtığında kaldığın yere sarar.",
+  "version": "1.5.0",
+  "description": "__MSG_description__",
+  "default_locale": "en",
   "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["https://kick.com/*", "https://www.kick.com/*"],
-      "js": ["common.js", "content.js"],
+      "js": ["i18n.js", "common.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
   "options_page": "options.html",
   "action": {
-    "default_title": "Kick izleme geçmişi",
+    "default_title": "__MSG_action_title__",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

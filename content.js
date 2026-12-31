@@ -1,7 +1,7 @@
 // Kick VOD "kaldığın yerden devam" içerik betiği.
 // Kick tek sayfalık (SPA) bir uygulama olduğu için URL değişimlerini izler,
 // VOD sayfasında oynatıcıyı bulur, kayıtlı konuma sarar ve ilerlemeyi kaydeder.
-// Ortak yardımcılar (KEY_PREFIX, fmt, ayarlar…) common.js'ten gelir.
+// Ortak yardımcılar (KEY_PREFIX, fmt, ayarlar…) common.js'ten, metinler i18n.js'ten gelir.
 (() => {
   "use strict";
 
@@ -10,11 +10,12 @@
   const TAB_ID = Math.random().toString(36).slice(2, 10);
   // Kullanıcı ayarları (common.js): popup'taki ayarlar ekranından değişir, anında uygulanır.
   let cfg = { ...DEFAULT_SETTINGS };
-  const settingsReady = loadSettings().then((s) => { cfg = s; }).catch(() => {});
+  const applySettings = (s) => { cfg = s; setLanguage(s.language); };
+  const settingsReady = loadSettings().then(applySettings).catch(() => {});
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local") return;
-      if (changes[SETTINGS_KEY]) cfg = sanitizeSettings(changes[SETTINGS_KEY].newValue);
+      if (changes[SETTINGS_KEY]) applySettings(sanitizeSettings(changes[SETTINGS_KEY].newValue));
       const c = session && changes[KEY_PREFIX + session.vodId];
       if (c && c.newValue?.by !== TAB_ID) onForeignChange(session, c.newValue || null);
     });
@@ -382,8 +383,7 @@
 
   function noticeDeleted(s) {
     if (!s.ready || !s.video || s.video.paused) return; // duran video zaten kaydedilmiyor
-    showToast("Bu VOD geçmişten silindi, ilerlemen artık kaydedilmiyor.",
-      [["Yeniden kaydet", () => resumeRecording(s)]]);
+    showToast(t("entryDeleted"), [[t("saveAgain"), () => resumeRecording(s)]]);
   }
 
   // Silinen kayıt kendiliğinden geri gelmez; kullanıcı videoyu sürdürürse yeniden başlar.
@@ -509,7 +509,7 @@
     const entry = {
       vodId: s.vodId,
       channel: s.channel,
-      title: s.title || rec?.title || `${s.channel} yayını`,
+      title: s.title || rec?.title || t("untitled", s.channel),
       position: pos,
       duration: dur,
       finished: ended || pos >= dur - finishedMargin(dur, cfg.finishedMarginSec),
@@ -611,7 +611,7 @@
   }
 
   // Kayıtlı yere sarılmadıysa oraya dönmeyi öner.
-  function offerRecord(s, text) {
+  function offerRecord(s, message) {
     const v = s.video;
     if (!cfg.showToast || !s.entry || !v) return;
     const target = [s.entry.position, s.entry.previousPosition].find((p) =>
@@ -619,7 +619,7 @@
     if (!target) return;
     // Zaten oradaysak ya da ?t= oraya götürüyorsa gerek yok
     if ([v.currentTime, Number(s.urlT)].some((p) => Math.abs(target - p) <= FAR_SEC)) return;
-    showToast(text(fmt(target)), [["Oraya dön", () => jumpTo(s, target)]]);
+    showToast(t(message, fmt(target)), [[t("goThere"), () => jumpTo(s, target)]]);
   }
 
   function tryRestore() {
@@ -656,7 +656,7 @@
       s.watched = 0;
       if (!s.toastShown) {
         s.toastShown = true;
-        offerRecord(s, (at) => `Daha önce ${at} konumunda kalmıştın.`);
+        offerRecord(s, "leftOffAt");
       }
       return;
     }
@@ -672,10 +672,10 @@
 
     if (carry || s.toastShown || !cfg.showToast) return; // yeniden bağlanmada bildirimi tekrar gösterme
     s.toastShown = true;
-    const actions = [["Baştan başla", () => jumpTo(s, 0)]];
+    const actions = [[t("startOver"), () => jumpTo(s, 0)]];
     const prev = e.previousPosition;
-    if (prev && prev < dur - 5) actions.push([`${fmt(prev)} konumuna dön`, () => jumpTo(s, prev)]);
-    showToast(`⏯ Kaldığın yerden devam: ${fmt(s.restoreTarget)}`, actions);
+    if (prev && prev < dur - 5) actions.push([t("backTo", fmt(prev)), () => jumpTo(s, prev)]);
+    showToast(t("resumed", fmt(s.restoreTarget)), actions);
   }
 
   // Kick oynatıcısı yükleme sırasında konumu sıfırlayabilir; kısa bir süre boyunca düzelt.
@@ -703,8 +703,8 @@
     clearInterval(loop);
     if (deadWarned) return;
     deadWarned = true;
-    showToast("Eklenti güncellendi. İlerlemenin kaydedilmesi için sayfayı yenile.",
-      [["Sayfayı yenile", () => location.reload()], ["Kapat", () => {}]], { sticky: true });
+    showToast(t("extensionUpdated"),
+      [[t("reloadPage"), () => location.reload()], [t("close"), () => {}]], { sticky: true });
   }
 
   function onHrefChange() {
@@ -791,7 +791,7 @@
     else if (s.superseded) {
       s.superseded = false;
       s.watched = 0;
-      if (!s.mini) offerRecord(s, (at) => `Bu VOD'u başka sekmede ${at} konumuna kadar izledin.`);
+      if (!s.mini) offerRecord(s, "watchedInOtherTab");
     }
   });
 })();

@@ -1,5 +1,5 @@
 "use strict";
-// popup, seçenekler sayfası ve içerik betiğinin ortak yardımcıları.
+// popup, seçenekler sayfası ve içerik betiğinin ortak yardımcıları. Metinler i18n.js'ten gelir.
 
 const KEY_PREFIX = "vod:";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -7,6 +7,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // ---------- ayarlar ----------
 const SETTINGS_KEY = "settings";
 const DEFAULT_SETTINGS = Object.freeze({
+  language: "auto",        // arayüz dili; "auto" tarayıcının dili
   autoResume: true,        // VOD açılınca kaldığı yere sar
   showToast: true,         // "Kaldığın yerden devam" bildirimini göster
   autoUnmute: true,        // sesi otomatik aç
@@ -23,13 +24,20 @@ const SETTING_LIMITS = Object.freeze({
   maxEntries: [50, 10000],
 });
 
+// Seçmeli ayarların alabileceği değerler
+const SETTING_CHOICES = Object.freeze({
+  language: ["auto", ...Object.keys(MESSAGES)],
+});
+
 function sanitizeSettings(raw) {
   const out = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== "object") return out;
   for (const k of Object.keys(DEFAULT_SETTINGS)) {
     const def = DEFAULT_SETTINGS[k];
     const v = raw[k];
-    if (typeof def === "boolean") {
+    if (SETTING_CHOICES[k]) {
+      if (SETTING_CHOICES[k].includes(v)) out[k] = v;
+    } else if (typeof def === "boolean") {
       if (typeof v === "boolean") out[k] = v;
     } else if (typeof v === "number" && isFinite(v)) {
       const [lo, hi] = SETTING_LIMITS[k];
@@ -81,7 +89,8 @@ function sanitizeEntry(e) {
   // Zamanı bilinmeyen kayıt en eski sayılır (0); daha yeni bir ilerlemenin yerine geçmesin.
   const updatedAt = Math.min(num(e.updatedAt), now);
   const previousPosition = Math.min(num(e.previousPosition), duration || Infinity);
-  const title = typeof e.title === "string" && e.title.trim() ? e.title.trim().slice(0, 300) : `${channel} yayını`;
+  const given = typeof e.title === "string" ? e.title.trim().slice(0, 300) : "";
+  const title = given && !isUntitled(given, channel) ? given : t("untitled", channel);
   return {
     vodId,
     channel,

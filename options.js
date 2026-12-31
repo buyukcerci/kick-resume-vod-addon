@@ -2,11 +2,13 @@
 
 // Ayar formu ve onay penceresi tek yerde, popup.html'de durur; bu sayfa onları oradan alır.
 async function mountSettings() {
+  await loadLanguage();
   const html = await (await fetch("popup.html")).text();
   const popup = new DOMParser().parseFromString(html, "text/html");
   $("settings-slot").replaceWith(document.importNode(popup.getElementById("settings"), true));
   document.body.append(document.importNode(popup.getElementById("confirm"), true));
-  const fill = setupSettings();
+  translatePage(); // yeni eklenen form ve pencere için
+  const fill = setupSettings({ onLanguage: () => show("", "") }); // eski dildeki sonuç yazısı kalmasın
   fill(await loadSettings());
 }
 
@@ -52,11 +54,11 @@ async function importEntries(data) {
   const dropped = before.filter((k) => !keep.has(k));
   if (fresh.size && dropped.length) {
     const ok = await confirmDialog({
-      title: `${dropped.length} eski kayıt silinsin mi?`,
-      text: `Dosyadakilerle birlikte ${maxEntries} kayıt sınırı aşılıyor. Yer açmak için geçmişindeki en eski ${dropped.length} kayıt kalıcı olarak silinecek. İstemiyorsan vazgeç ve önce yukarıdan sınırı artır.`,
-      okLabel: "Sil ve aktar",
+      title: t("pruneAsk", dropped.length),
+      text: t("importPruneText", dropped.length, maxEntries),
+      okLabel: t("importPruneOk"),
     });
-    if (!ok) return "İçe aktarılmadı, geçmişin değişmedi.";
+    if (!ok) return t("importCancelled");
   }
 
   const added = [...fresh].filter((k) => keep.has(k));
@@ -64,11 +66,11 @@ async function importEntries(data) {
   if (fresh.size && dropped.length) await chrome.storage.local.remove(dropped);
 
   const left = fresh.size - added.length;
-  const parts = [added.length ? `${added.length} VOD içe aktarıldı.`
-    : valid ? "Yeni kayıt eklenmedi." : "Dosyada geçerli kayıt yok."];
-  if (left) parts.push(`${maxEntries} kayıt sınırına sığmayan en eski ${left} kayıt alınmadı.`);
-  if (valid && !fresh.size) parts.push("Geçmişin zaten güncel.");
-  if (invalid && valid) parts.push(`${invalid} geçersiz kayıt atlandı.`);
+  const parts = [added.length ? t("imported", added.length)
+    : t(valid ? "importNothingNew" : "importNoneValid")];
+  if (left) parts.push(t("importOverLimit", left, maxEntries));
+  if (valid && !fresh.size) parts.push(t("importUpToDate"));
+  if (invalid && valid) parts.push(t("importInvalid", invalid));
   return parts.join(" ");
 }
 
@@ -79,7 +81,7 @@ $("import").addEventListener("change", async (ev) => {
   try {
     data = await readEntries(file);
   } catch {
-    show("Dosya okunamadı. Bu eklentiden dışa aktarılmış bir JSON dosyası seç.", "err");
+    show(t("importUnreadable"), "err");
     return;
   } finally {
     ev.target.value = ""; // aynı dosya yeniden seçilebilsin
@@ -88,6 +90,6 @@ $("import").addEventListener("change", async (ev) => {
     await ready;
     show(await importEntries(data), "ok");
   } catch {
-    show("Kayıtlar yazılamadı, geçmişin değişmedi. Tarayıcının eklentiye ayırdığı alan dolmuş olabilir.", "err");
+    show(t("importWriteFailed"), "err");
   }
 });
