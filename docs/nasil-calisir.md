@@ -1,6 +1,6 @@
 # Nasıl çalışır
 
-[← README](../README.md) · [Kurulum](../README.md#kurulum) · **Nasıl çalışır** · [Geçmiş ve veriler](gecmis-ve-veriler.md) · [Ayarlar](ayarlar.md)
+[← README](../README.md) · [Kurulum](../README.md#kurulum) · **Nasıl çalışır** · [Geçmiş ve veriler](gecmis-ve-veriler.md) · [Ayarlar](ayarlar.md) · [English](en/how-it-works.md)
 
 Eklenti `kick.com/<kanal>/videos/<id>` sayfalarında çalışır.
 

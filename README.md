@@ -1,6 +1,6 @@
 # Kick VOD – Kaldığın Yerden Devam
 
-[Kurulum](#kurulum) · [Nasıl çalışır](docs/nasil-calisir.md) · [Geçmiş ve veriler](docs/gecmis-ve-veriler.md) · [Ayarlar](docs/ayarlar.md)
+[Kurulum](#kurulum) · [Nasıl çalışır](docs/nasil-calisir.md) · [Geçmiş ve veriler](docs/gecmis-ve-veriler.md) · [Ayarlar](docs/ayarlar.md) · [English](README.en.md)
 
 Kick yayın geçmişlerinde (VOD) nerede kaldığını kaydeder, aynı VOD'u tekrar açtığında videoyu oraya sarar.
 
@@ -8,6 +8,7 @@ Kick yayın geçmişlerinde (VOD) nerede kaldığını kaydeder, aynı VOD'u tek
 - İzlediklerini arama ve ilerleme çubuklarıyla listeler.
 - VOD açılınca sesi açar, istersen kapatırsın.
 - Verileri yalnızca tarayıcında tutar, hiçbir yere göndermez.
+- Türkçe ve İngilizce çalışır, dili tarayıcına göre seçer.
 
 ## Kurulum
 
