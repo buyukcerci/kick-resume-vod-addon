@@ -24,3 +24,7 @@ The steps are the same in Brave Origin, Brave and Chrome.
 - [How it works](docs/en/how-it-works.md): saving, resuming, two tabs and sound
 - [History and data](docs/en/history-and-data.md): the history window, backups, where your data is kept
 - [Settings](docs/en/settings.md): what each setting does and its default
+
+## License
+
+[MIT](LICENSE). The gear and back arrow icons come from Google Material Icons, licensed under [Apache 2.0](THIRD-PARTY-NOTICES.md).

@@ -24,3 +24,7 @@ Brave Origin, Brave ve Chrome'da adımlar aynı.
 - [Nasıl çalışır](docs/nasil-calisir.md): kaydetme, geri sarma, iki sekme ve ses
 - [Geçmiş ve veriler](docs/gecmis-ve-veriler.md): geçmiş penceresi, yedek alma, verilerin yeri
 - [Ayarlar](docs/ayarlar.md): her ayarın işi ve varsayılanı
+
+## Lisans
+
+[MIT](LICENSE). Dişli ve geri oku simgeleri Google Material Icons'tan, onların lisansı [Apache 2.0](THIRD-PARTY-NOTICES.md).
